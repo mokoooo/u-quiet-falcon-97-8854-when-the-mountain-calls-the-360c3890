@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the Mountain Calls: The ASCII Roguelike</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #0d1220; color: #e8e3d3;
+    font-family: "DejaVu Sans Mono", ui-monospace, Menlo, Consolas, monospace; }
+  #app { width: 1280px; height: 720px; margin: 0 auto; padding: 8px 14px; position: relative;
+    background: radial-gradient(1100px 620px at 30% -10%, #1d2a47 0%, #0d1220 62%); }
+  header { display: flex; justify-content: space-between; align-items: baseline; }
+  #title { font-size: 25px; font-weight: 700; letter-spacing: 1px; color: #ffd166; }
+  #title span { font-size: 16px; color: #a9b7d0; letter-spacing: 0; }
+  #newseed { font: inherit; font-size: 15px; background: #243354; color: #e8e3d3;
+    border: 1px solid #4a628f; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  main { display: flex; gap: 14px; margin-top: 6px; }
+  #left { width: 716px; }
+  #regionLine { font-size: 19px; color: #cfe3ff; margin: 2px 0 4px; }
+  #regionLine .tag { color: #b388ff; font-size: 16px; }
+  #regionLine .gold { color: #ffd166; }
+  #map { margin: 0; padding: 6px 10px; background: #111a2e; border: 2px solid #33477a;
+    border-radius: 10px; font-size: 24px; line-height: 1.03; letter-spacing: 3.9px; font-weight: 700; }
+  #map .rock { color: #66738c; } #map .path { color: #b7a67e; } #map .grass { color: #6d9e52; }
+  #map .pine { color: #35c759; } #map .scree { color: #e8a04c; } #map .stream { color: #3fb6e8; }
+  #map .chasm { color: #c39bff; } #map .gate { color: #ffd166; } #map .relic { color: #ffe45e; }
+  #map .curse { color: #ff5d8f; } #map .rockfall { color: #ff8a5c; }
+  #map .player { color: #0d1220; background: #ffd166; border-radius: 3px; }
+  #map .foe { color: #ff5d5d; } #map .beast { color: #ff2e88; }
+  #map .item { color: #4de8e0; }
+  #map .danger { background: rgba(255, 60, 60, .38); border-radius: 3px; }
+  #banner { min-height: 22px; font-size: 15.5px; line-height: 1.25; margin-top: 6px; }
+  #banner.notice { color: #ffb3b3; } #banner.changed { color: #ffd166; }
+  #log { font-size: 13.5px; line-height: 1.24; color: #b9c6de; border-top: 1px solid #2b3c63;
+    padding-top: 4px; height: 90px; overflow: hidden; }
+  #log div:last-child { color: #f2ecd9; }
+  #panel { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; line-height: 1.24; }
+  #panel section { background: rgba(22, 32, 56, .88); border: 1px solid #2b3c63;
+    border-radius: 9px; padding: 4px 11px; }
+  #panel h2 { margin: 0 0 3px; font-size: 14px; letter-spacing: 1.5px; color: #8fb7ff; }
+  .vitals { font-size: 16.5px; } .hp { color: #ff7b7b; letter-spacing: 1px; }
+  .clue { color: #ffe9a8; margin-top: 3px; }
+  .dim { color: #93a5c4; }
+  .minimap { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  .mini { border: 1px solid #33477a; border-radius: 6px; padding: 2px 6px; font-size: 12px;
+    line-height: 1.25; background: #141f38; }
+  .mini b { display: block; font-size: 12.5px; color: #dbe7ff; white-space: nowrap; overflow: hidden; }
+  .mini span { color: #ffd166; }
+  .mini.here { border-color: #ffd166; background: #2a3350; }
+  .mini.unseen { opacity: .62; }
+  .encounter { border-color: #7a3b4d !important; background: rgba(52, 26, 40, .9) !important; }
+  .encounter h2 { color: #ff9db1 !important; }
+  .foe-line { color: #ffc9c9; margin-bottom: 3px; }
+  .opt { padding: 2.5px 6px; border-radius: 5px; cursor: pointer; }
+  .opt:hover { background: #33477a; }
+  .opt b { color: #ffd166; }
+  .controls { font-size: 13px; }
+  footer { color: #93a5c4; font-size: 13px; text-align: center; }
+  #overlay { position: absolute; inset: 0; background: rgba(8, 11, 20, .82);
+    display: flex; align-items: center; justify-content: center; }
+  #overlay[hidden] { display: none; }
+  .endcard { width: 680px; background: #162038; border: 3px solid #ffd166; border-radius: 14px;
+    padding: 30px 42px; font-size: 18px; line-height: 1.45; }
+  .endcard h1 { margin: 0 0 4px; font-size: 34px; color: #ffd166; }
+  .endquest { color: #a9b7d0; margin-bottom: 14px; }
+  .endcard table { border-collapse: collapse; margin-bottom: 12px; width: 100%; }
+  .endcard td { padding: 3px 26px 3px 0; vertical-align: top; }
+  .endcard td:first-child { white-space: nowrap; width: 205px; }
+  .endcard td:last-child { color: #ffe9a8; font-weight: 700; white-space: normal; }
+  .again { color: #8fb7ff; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="title">WHEN THE MOUNTAIN CALLS</div>
+    <button id="newseed" type="button">New seed (R)</button>
+  </header>
+  <main>
+    <div id="left">
+      <div id="regionLine"></div>
+      <pre id="map" aria-label="ASCII map of the current region"></pre>
+      <div id="banner"></div>
+      <div id="log" role="status" aria-live="polite"></div>
+    </div>
+    <aside id="panel"></aside>
+  </main>
+  <div id="overlay" hidden></div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
